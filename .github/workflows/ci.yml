@@ -39,6 +39,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+      - name: Login to GHCR
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build & smoke test (${{ matrix.arch }})
         uses: docker/build-push-action@v6
         with:
@@ -53,3 +60,28 @@ jobs:
           docker run --rm mini-harness:smoke-${{ matrix.arch }} --mock --ask "vllm tool calling"
           docker run --rm --entrypoint sh mini-harness:smoke-${{ matrix.arch }} -c \
             "for c in ssh sshpass curl ping dig nc socat nmap tcpdump jq redis-cli psql sqlite3 tmux; do command -v \$c >/dev/null || { echo missing \$c; exit 1; }; done"
+      - name: Push arch image
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          docker tag mini-harness:smoke-${{ matrix.arch }} ghcr.io/potterluo/mini-agent-harness:${{ github.ref_name }}-${{ matrix.arch }}
+          docker push ghcr.io/potterluo/mini-agent-harness:${{ github.ref_name }}-${{ matrix.arch }}
+
+  publish:
+    name: publish multi-arch manifest
+    needs: docker
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create multi-arch manifest
+        run: |
+          docker buildx imagetools create \
+            -t ghcr.io/potterluo/mini-agent-harness:${{ github.ref_name }} \
+            -t ghcr.io/potterluo/mini-agent-harness:latest \
+            ghcr.io/potterluo/mini-agent-harness:${{ github.ref_name }}-amd64 \
+            ghcr.io/potterluo/mini-agent-harness:${{ github.ref_name }}-arm64
