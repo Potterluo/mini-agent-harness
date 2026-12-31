@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mini-harness · Offline Agent</title>
+<style>
+:root{--bg:#ffffff;--side:#fafafa;--ink:#09090b;--muted:#71717a;--line:#e4e4e7;--accent:#18181b;--blue:#2563eb;--green:#16a34a;--amber:#d97706;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+aside{width:280px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:10px;border-bottom:1px solid var(--line)}
+.tab{background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 4px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.tab.active{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.panel{flex:1 1 0;min-height:0;display:none;flex-direction:column;overflow:hidden}
+.panel.active{display:flex}
+.pad{padding:10px}
+.scroll{flex:1 1 0;overflow:auto;padding:8px 10px 14px}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:8px;font-weight:600}
+.btn-dark{width:100%;background:var(--accent);color:#fff;padding:8px 12px;font-size:12.5px}
+.btn-dark:hover{background:#27272a}
+.btn-ghost{background:#fff;color:#3f3f46;border:1px solid var(--line);padding:6px 10px;font-size:12px;font-weight:500}
+.btn-ghost:hover{background:#f4f4f5}
+.sess{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12.5px;color:#3f3f46}
+.sess:hover{background:#f4f4f5}.sess.active{background:#e4e4e7;color:var(--ink);font-weight:600}
+.sess span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sess button{opacity:0;background:none;color:var(--muted);padding:2px 6px}
+.sess:hover button{opacity:1}
+.field{margin-bottom:9px}
+.field label{display:block;font-size:11.5px;font-weight:600;color:#52525b;margin-bottom:4px}
+input[type=text],input[type=password]{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;outline:none;background:#fff}
+input:focus{border-color:var(--ink)}
+.probe{margin-top:6px;padding:7px 9px;border-radius:8px;font-size:11.5px;background:#f4f4f5;color:#52525b;line-height:1.45}
+.probe.ok{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.probe.bad{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+.chk-card{padding:9px;border:1px solid var(--line);border-radius:9px;background:#fff;margin-bottom:8px;font-size:12px}
+.chk-card.warn{border-color:#f59e0b;background:#fffbeb}
+.chk-row{display:flex;align-items:center;justify-content:space-between;font-weight:600}
+.item-card{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:7px;font-size:12px}
+.item-card strong{display:block;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--ink)}
+.item-card p{margin:3px 0 0;color:var(--muted);font-size:11.5px;line-height:1.4}
+.side-foot{padding:9px 12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+main{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+header{padding:12px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:15px;font-weight:700}
+.badge{padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600;background:#f4f4f5;color:#52525b;border:1px solid var(--line)}
+.badge.live{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.badge.bash{background:#fef3c7;color:#92400e;border-color:#fcd34d;display:none}
+.msgs{flex:1 1 0;overflow:auto;padding:22px 24px}
+.msgs-in{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.welcome{margin:40px auto;max-width:680px;width:100%}
+.welcome h2{margin:0 0 6px;font-size:20px}
+.welcome p{margin:0 0 16px;color:var(--muted);font-size:13.5px;line-height:1.6}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 14px;cursor:pointer}
+.card:hover{border-color:var(--ink);background:#fafafa}
+.card strong{display:block;font-size:13px;margin-bottom:4px;color:var(--ink)}
+.card span{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.45}
+.turn{display:flex;gap:12px;align-items:flex-start}
+.turn.user{justify-content:flex-end}
+.avatar{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;flex:none}
+.bubble{min-width:0;max-width:100%}
+.turn.user .bubble{max-width:76%;background:var(--accent);color:#fff;padding:10px 14px;border-radius:14px;border-bottom-right-radius:4px;font-size:13.5px;line-height:1.6;white-space:pre-wrap}
+.turn.bot .bubble{flex:1;min-width:0}
+.tools-box{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.tool-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:8px;font-size:12px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;width:fit-content}
+.tool-item{border:1px solid var(--line);border-radius:9px;background:#fafafa;overflow:hidden}
+.tool-item summary{list-style:none;cursor:pointer;padding:7px 11px;font-size:12px;display:flex;align-items:center;gap:8px;font-weight:600}
+.tool-item summary::-webkit-details-marker{display:none}
+.tool-item pre{margin:0;padding:10px 12px;border-top:1px solid var(--line);background:#09090b;color:#e4e4e7;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;max-height:220px;overflow:auto;white-space:pre-wrap}
+.md{font-size:13.5px;line-height:1.7;color:var(--ink);word-break:break-word}
+.md p{margin:0 0 10px}.md p:last-child{margin-bottom:0}
+.md h1,.md h2,.md h3{margin:14px 0 8px;line-height:1.35}
+.md code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#f4f4f5;padding:2px 5px;border-radius:5px;border:1px solid var(--line)}
+.md table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.5px;border:1px solid var(--line)}
+.md th{background:#fafafa;text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+.md td{padding:7px 10px;border-top:1px solid #f4f4f5}
+.code-blk{margin:10px 0;border-radius:10px;overflow:hidden;border:1px solid #27272a;background:#09090b}
+.code-hdr{display:flex;justify-content:space-between;align-items:center;padding:5px 12px;background:#18181b;color:#a1a1aa;font-size:11.5px;font-family:ui-monospace,Consolas,monospace}
+.code-hdr button{background:transparent;color:#d4d4d8;border:1px solid #3f3f46;border-radius:6px;padding:2px 8px;font-size:11px}
+.code-blk pre{margin:0;padding:11px 14px;overflow:auto;color:#e6edf3;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.6}
+.code-blk pre code{background:none;border:none;padding:0;color:inherit}
+.hl-cm{color:#8b949e;font-style:italic}.hl-str{color:#a5d6ff}.hl-kw{color:#ff7b72;font-weight:600}.hl-cmd{color:#d2a8ff}.hl-flag{color:#79c0ff}.hl-num{color:#f2cc60}
+.cursor{display:inline-block;width:7px;height:14px;background:var(--ink);vertical-align:text-bottom;margin-left:2px;animation:blink .9s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.foot{padding:12px 20px 16px;border-top:1px solid var(--line)}
+.composer{max-width:860px;margin:0 auto;border:1px solid #d4d4d8;border-radius:14px;padding:8px 10px}
+.composer:focus-within{border-color:var(--ink);box-shadow:0 0 0 3px rgba(24,24,27,.08)}
+.composer textarea{width:100%;resize:none;border:none;outline:none;font-family:inherit;font-size:13.5px;line-height:1.55;min-height:44px;max-height:160px}
+.cbar{display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid #f4f4f5}
+.send{background:var(--accent);color:#fff;padding:7px 16px;font-size:12.5px}
+.send.stop{background:var(--red)}
+</style>
+</head>
+<body>
+<aside>
+  <div class="tabs">
+    <button class="tab active" id="t-sess" onclick="swTab('sess')">会话</button>
+    <button class="tab" id="t-know" onclick="swTab('know')">Docs/Skill</button>
+    <button class="tab" id="t-set" onclick="swTab('set')">⚙ 设置</button>
+  </div>
+  <div class="panel active" id="p-sess">
+    <div class="pad"><button class="btn-dark" onclick="newSession()">＋ 新建会话</button></div>
+    <div class="scroll" id="sess-list"></div>
+  </div>
+  <div class="panel" id="p-know">
+    <div class="pad">
+      <input type="text" id="doc-q" placeholder="搜索离线 Context7 文档…" oninput="searchDocs()">
+    </div>
+    <div class="scroll" id="know-list"></div>
+  </div>
+  <div class="panel" id="p-set">
+    <div class="scroll">
+      <div class="field"><label>Base URL</label><input type="text" id="cfg-url" placeholder="http://127.0.0.1:8000/v1"></div>
+      <div class="field"><label>Model</label><input type="text" id="cfg-model" placeholder="model-id"></div>
+      <div class="field"><label>API Key</label><input type="password" id="cfg-key" placeholder="optional"></div>
+      <button class="btn-ghost" style="width:100%" id="probe-btn" onclick="runProbe()">检测连通与工具支持</button>
+      <div class="probe" id="probe-res">尚未检测</div>
+      <div class="chk-card" id="bash-card" style="margin-top:12px">
+        <div class="chk-row"><span>允许 Bash & SSH</span><input type="checkbox" id="cfg-bash" onchange="syncBadges()"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">默认关闭。开启后可使用 bash 与 ssh_exec（内置高危命令拦截）。</div>
+      </div>
+      <div class="chk-card">
+        <div class="chk-row"><span>允许写/改文件</span><input type="checkbox" id="cfg-write" checked></div>
+      </div>
+    </div>
+  </div>
+  <div class="side-foot" id="side-foot">mini-harness v2.0.0 · Rust Single Binary</div>
+</aside>
+<main>
+  <header>
+    <h1>mini-harness</h1>
+    <span class="badge" id="model-badge">loading…</span>
+    <span class="badge bash" id="bash-badge">⚠ Bash 已开启</span>
+    <span style="flex:1"></span>
+    <span id="workdir-lbl" style="font-size:12px;color:var(--muted);font-family:ui-monospace,Consolas,monospace"></span>
+  </header>
+  <div class="msgs" id="msgs"><div class="msgs-in" id="msgs-in"></div></div>
+  <div class="foot">
+    <div class="composer">
+      <textarea id="input" rows="2" placeholder="输入运维排障、离线文档查询或代码任务… (Enter 发送，Shift+Enter 换行)"></textarea>
+      <div class="cbar">
+        <span style="font-size:11.5px;color:#a1a1aa">内置 Offline Context7 · SKILL.md · JSONL 会话</span>
+        <button class="send" id="send-btn" onclick="sendOrStop()">发送</button>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+let sid = 'default', busy = false, aborter = null, stData = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function swTab(t){
+  ['sess','know','set'].forEach(k=>{
+    $('t-'+k).classList.toggle('active', k===t);
+    $('p-'+k).classList.toggle('active', k===t);
+  });
+  if(t==='know') searchDocs();
+}
+function hl(code, lang){
+  const e = esc(code);
+  return e.replace(/(#[^\n]*)|(&quot;(?:\\.|[^&])*?&quot;|&#39;(?:\\.|[^&])*?&#39;)|(\s-{1,2}[A-Za-z0-9_.-]+)|\b(curl|docker|ssh|sshpass|nc|dig|ping|ss|ip|jq|mount|df|vdbench|python|cargo)\b/g,
+    (m,cm,str,fl,cmd)=>cm?`<span class="hl-cm">${cm}</span>`:str?`<span class="hl-str">${str}</span>`:fl?`<span class="hl-flag">${fl}</span>`:cmd?`<span class="hl-cmd">${cmd}</span>`:m);
+}
+function mdInline(t){
+  return esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+}
+function renderMd(md){
+  const blks = [];
+  let text = String(md||'').replace(/\r\n/g,'\n').replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_,l,c)=>{
+    const i = blks.length;
+    blks.push(`<div class="code-blk"><div class="code-hdr"><span>${esc(l||'bash')}</span><button onclick="navigator.clipboard?.writeText(this.closest('.code-blk').querySelector('code').textContent)">复制</button></div><pre><code>${hl(c.replace(/\n$/,''), l)}</code></pre></div>`);
+    return `\n@@B${i}@@\n`;
+  });
+  const lines = text.split('\n'), out = []; let i = 0;
+  while(i < lines.length){
+    const tr = lines[i].trim();
+    if(!tr){i++;continue;}
+    if(/^@@B\d+@@$/.test(tr)){out.push(blks[Number(tr.replace(/\D/g,''))]||'');i++;continue;}
+    const hm = tr.match(/^(#{1,3})\s+(.+)$/);
+    if(hm){out.push(`<h${hm[1].length}>${mdInline(hm[2])}</h${hm[1].length}>`);i++;continue;}
+    if(/^[-*]\s+/.test(tr)){
+      const li = []; while(i<lines.length && /^[-*]\s+/.test(lines[i].trim())){li.push(`<li>${mdInline(lines[i].trim().replace(/^[-*]\s+/,''))}</li>`);i++;}
+      out.push(`<ul>${li.join('')}</ul>`); continue;
+    }
+    out.push(`<p>${mdInline(lines[i])}</p>`); i++;
+  }
+  return out.join('');
+}
+function renderWelcome(){
+  $('msgs-in').innerHTML = `<div class="welcome"><h2>mini-harness 离线运维与编码助手</h2><p>单二进制 Rust Agent：内置 Pi 核心工具、SKILL.md 技能加载、离线 Context7 文档检索、TCP 拨测与可选 SSH/Bash。</p><div class="cards">
+    <button class="card" onclick="quick('使用 docs_search 查一下 vLLM 开启 tool-calling 和 /metrics 的常用参数')"><strong>📚 查离线 Context7 文档</strong><span>检索内置 vLLM / Docker / Linux 网络与存储文档</span></button>
+    <button class="card" onclick="quick('用 find 查看当前工作区目录结构并总结项目信息')"><strong>📁 扫描当前工作区</strong><span>快速了解项目结构与关键配置文件</span></button>
+    <button class="card" onclick="quick('使用 net_probe 检查 127.0.0.1:8000 和当前代理环境变量')"><strong>🌐 排查网络与代理</strong><span>TCP 端口拨测 + DNS 与 HTTP_PROXY 检查</span></button>
+    <button class="card" onclick="quick('加载 linux-net-debug 技能，给出 NFS 慢盘和网络丢包的排查步骤')"><strong>🧩 加载内置排障 Skill</strong><span>按需加载 SKILL.md 现场运维 SOP</span></button>
+  </div></div>`;
+}
+function syncBadges(){
+  const on = $('cfg-bash').checked;
+  $('bash-card').classList.toggle('warn', on);
+  $('bash-badge').style.display = on ? 'inline-flex' : 'none';
+}
+async function init(){
+  const r = await fetch('/api/status'); stData = await r.json();
+  $('cfg-url').value = stData.base_url || '';
+  $('cfg-model').value = stData.model || '';
+  $('cfg-bash').checked = !!stData.allow_bash;
+  $('cfg-write').checked = stData.allow_write !== false;
+  $('workdir-lbl').textContent = stData.workdir || '';
+  $('model-badge').textContent = (stData.mock_mode ? 'mock · ' : '') + (stData.model || 'unconfigured');
+  $('model-badge').className = 'badge' + (stData.mock_mode ? '' : ' live');
+  syncBadges();
+  loadSessions();
+  renderWelcome();
+}
+async function loadSessions(){
+  const r = await fetch('/api/sessions'); const d = await r.json();
+  const list = d.sessions || [];
+  $('sess-list').innerHTML = list.length ? list.map(s=>`<div class="sess${s.id===sid?' active':''}" onclick="openSess('${esc(s.id)}')"><span>${esc(s.title)}</span><button onclick="event.stopPropagation();delSess('${esc(s.id)}')">×</button></div>`).join('') : '<div style="padding:10px;font-size:12px;color:#a1a1aa">暂无历史会话</div>';
+}
+async function openSess(id){
+  sid = id; const r = await fetch('/api/sessions/'+encodeURIComponent(id)); const d = await r.json();
+  $('msgs-in').innerHTML = '';
+  (d.messages||[]).forEach(m=>{
+    if(m.role==='user') addUser(m.content);
+    else { const b = createBot(); b.finish(m.content); }
+  });
+  if(!(d.messages||[]).length) renderWelcome();
+  loadSessions();
+}
+async function delSess(id){ await fetch('/api/sessions/'+encodeURIComponent(id), {method:'DELETE'}); if(id===sid) newSession(); else loadSessions(); }
+function newSession(){ sid = 's_'+Date.now().toString(36); renderWelcome(); loadSessions(); }
+async function searchDocs(){
+  const q = $('doc-q').value.trim();
+  const r = await fetch('/api/docs/search?q='+encodeURIComponent(q)); const d = await r.json();
+  const skillsHtml = (stData?.skills||[]).map(s=>`<div class="item-card"><strong>SKILL: ${esc(s.name)}</strong><p>${esc(s.description)}</p></div>`).join('');
+  const docsHtml = (d.hits||[]).map(h=>`<div class="item-card"><strong>DOC: ${esc(h.id)} (${esc(h.title)})</strong><p>${esc(h.snippet.slice(0,140))}</p></div>`).join('');
+  $('know-list').innerHTML = `<div style="font-size:11px;font-weight:700;color:#71717a;margin:4px 0 6px">OFFLINE CONTEXT7 (${(d.hits||[]).length})</div>${docsHtml}<div style="font-size:11px;font-weight:700;color:#71717a;margin:10px 0 6px">SKILLS (${(stData?.skills||[]).length})</div>${skillsHtml}`;
+}
+async function runProbe(){
+  $('probe-btn').disabled = true; $('probe-res').className = 'probe'; $('probe-res').textContent = '探测中…';
+  const r = await fetch('/api/probe', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({base_url:$('cfg-url').value, model:$('cfg-model').value, api_key:$('cfg-key').value})});
+  const d = await r.json();
+  $('probe-btn').disabled = false;
+  $('probe-res').className = 'probe ' + (d.connected ? 'ok' : 'bad');
+  $('probe-res').textContent = (d.connected ? '✓ ' : '✗ ') + (d.message || '') + (d.latency_ms ? ` (${d.latency_ms}ms)` : '') + (d.tool_calling_ok===true ? ' · tools OK' : '');
+}
+function addUser(txt){
+  const w = $('msgs-in').querySelector('.welcome'); if(w) w.remove();
+  const d = document.createElement('div'); d.className = 'turn user';
+  d.innerHTML = `<div class="bubble">${esc(txt)}</div>`;
+  $('msgs-in').appendChild(d); $('msgs').scrollTop = $('msgs').scrollHeight;
+}
+function createBot(){
+  const w = $('msgs-in').querySelector('.welcome'); if(w) w.remove();
+  const d = document.createElement('div'); d.className = 'turn bot';
+  d.innerHTML = '<div class="avatar">AI</div><div class="bubble"><div class="tools-box"></div><div class="md"></div></div>';
+  $('msgs-in').appendChild(d);
+  const tb = d.querySelector('.tools-box'), md = d.querySelector('.md');
+  let shown = '', queue = '', raf = null; const pills = {};
+  function paint(){
+    raf = null; if(!queue) return;
+    const step = queue.length > 120 ? Math.ceil(queue.length/8) : queue.length > 30 ? 5 : 2;
+    shown += queue.slice(0, step); queue = queue.slice(step);
+    md.innerHTML = renderMd(shown) + '<span class="cursor"></span>';
+    $('msgs').scrollTop = $('msgs').scrollHeight;
+    if(queue) raf = requestAnimationFrame(paint);
+  }
+  return {
+    toolStart(step, name){
+      if(raf){cancelAnimationFrame(raf);raf=null;} if(queue){shown+=queue;queue='';}
+      if(shown && !shown.endsWith('\n\n')){shown += '\n\n'; md.innerHTML = renderMd(shown);}
+      const p = document.createElement('div'); p.className = 'tool-pill'; p.textContent = `⏳ running ${name}…`;
+      tb.appendChild(p); pills[step+':'+name] = p; $('msgs').scrollTop = $('msgs').scrollHeight;
+    },
+    toolDone(tr){
+      const k = tr.step+':'+tr.tool; if(pills[k]){pills[k].remove(); delete pills[k];}
+      const det = document.createElement('details'); det.className = 'tool-item';
+      det.innerHTML = `<summary>${tr.ok?'✓':'✗'} ${esc(tr.tool)} <span style="margin-left:auto;color:#71717a;font-size:11px">${tr.duration_ms}ms</span></summary><pre>${esc(tr.summary||'')}</pre>`;
+      tb.appendChild(det); $('msgs').scrollTop = $('msgs').scrollHeight;
+    },
+    delta(c){ queue += c; if(!raf) raf = requestAnimationFrame(paint); },
+    finish(full){ if(raf){cancelAnimationFrame(raf);raf=null;} if(queue){shown+=queue;queue='';} if(full && !shown) shown=full; md.innerHTML = renderMd(shown); $('msgs').scrollTop = $('msgs').scrollHeight; }
+  };
+}
+function quick(q){ $('input').value = q; sendMsg(); }
+function sendOrStop(){ if(busy && aborter){ aborter.abort(); return; } sendMsg(); }
+async function sendMsg(){
+  if(busy) return; const txt = $('input').value.trim(); if(!txt) return;
+  $('input').value = ''; addUser(txt);
+  busy = true; aborter = new AbortController(); $('send-btn').textContent = '停止'; $('send-btn').classList.add('stop');
+  const bot = createBot();
+  try {
+    const resp = await fetch('/api/chat/stream', {
+      method:'POST', headers:{'Content-Type':'application/json'}, signal:aborter.signal,
+      body:JSON.stringify({message:txt, session_id:sid, base_url:$('cfg-url').value, model:$('cfg-model').value, api_key:$('cfg-key').value, allow_bash:$('cfg-bash').checked, allow_write:$('cfg-write').checked})
+    });
+    const reader = resp.body.getReader(), dec = new TextDecoder(); let buf = '', finalReply = '';
+    while(true){
+      const {value, done} = await reader.read(); if(done) break;
+      buf += dec.decode(value, {stream:true});
+      const parts = buf.split('\n\n'); buf = parts.pop() || '';
+      for(const part of parts){
+        const dl = part.split('\n').find(l=>l.startsWith('data:')); if(!dl) continue;
+        let ev; try{ ev = JSON.parse(dl.slice(5).trim()); }catch{ continue; }
+        if(ev.type==='tool_start') bot.toolStart(ev.step, ev.tool);
+        else if(ev.type==='tool_done') bot.toolDone(ev.trace);
+        else if(ev.type==='delta') bot.delta(ev.content);
+        else if(ev.type==='error') bot.delta('\n\n❌ '+ev.message);
+        else if(ev.type==='done') finalReply = ev.reply || '';
+      }
+    }
+    bot.finish(finalReply); loadSessions();
+  } catch(e){ bot.finish(e.name==='AbortError' ? '' : '❌ '+e); }
+  finally { busy = false; aborter = null; $('send-btn').textContent = '发送'; $('send-btn').classList.remove('stop'); }
+}
+$('input').addEventListener('keydown', e=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMsg(); } });
+init();
+</script>
+</body>
+</html>

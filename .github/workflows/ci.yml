@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    name: cargo test & clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo build --release && ./target/release/mini-harness --version
+      - run: ./target/release/mini-harness --mock --ask "check offline docs for vllm"
+
+  docker:
+    name: docker (${{ matrix.arch }})
+    needs: test
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build & smoke test (${{ matrix.arch }})
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          push: false
+          load: true
+          tags: mini-harness:smoke-${{ matrix.arch }}
+      - name: Verify binary & ops tools
+        run: |
+          docker run --rm mini-harness:smoke-${{ matrix.arch }} --version
+          docker run --rm mini-harness:smoke-${{ matrix.arch }} --mock --ask "vllm tool calling"
+          docker run --rm --entrypoint sh mini-harness:smoke-${{ matrix.arch }} -c \
+            "for c in ssh sshpass curl ping dig nc socat nmap tcpdump jq redis-cli psql sqlite3 tmux; do command -v \$c >/dev/null || { echo missing \$c; exit 1; }; done"
